@@ -1,0 +1,15 @@
+# Configuración compartida de Trivy (imagen, fs y config/IaC).
+severity:
+  - HIGH
+  - CRITICAL
+scan:
+  skip-dirs:
+    - apps/sample-api/tests
+    - ci/jenkins/pod-templates   # plantilla de pod con contenedores de build
+misconfiguration:
+  scanners:
+    - dockerfile
+    - kubernetes
+    - terraform
+    - helm
+ignorefile: security/scanning/.trivyignore

@@ -1,0 +1,29 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-latest-tag
+  annotations:
+    policies.kyverno.io/title: Prohibir el tag latest
+    policies.kyverno.io/description: Las imágenes deben usar un tag inmutable o un digest.
+spec:
+  validationFailureAction: Audit   # pasar a Enforce tras revisar los informes
+  background: true
+  rules:
+    - name: require-tag-not-latest
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+      validate:
+        message: "Las imágenes deben llevar tag explícito distinto de 'latest' o un digest."
+        foreach:
+          - list: "request.object.spec.containers"
+            deny:
+              conditions:
+                any:
+                  - key: "{{ element.image }}"
+                    operator: Equals
+                    value: "*:latest"
+                  - key: "{{ contains(element.image, ':') || contains(element.image, '@') }}"
+                    operator: Equals
+                    value: false

@@ -1,0 +1,83 @@
+# Manifiestos "en crudo": el punto de partida antes de Kustomize y Helm.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sample
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sample-api
+  namespace: sample
+data:
+  APP_ENV: raw-manifests
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sample-api
+  namespace: sample
+  labels: { app.kubernetes.io/name: sample-api }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app.kubernetes.io/name: sample-api }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: sample-api }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: sample-api
+          image: ghcr.io/victorma97/sample-api:0.1.0
+          ports:
+            - { name: http, containerPort: 8080 }
+          envFrom:
+            - configMapRef: { name: sample-api }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 250m, memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sample-api
+  namespace: sample
+spec:
+  selector: { app.kubernetes.io/name: sample-api }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: sample-api
+  namespace: sample
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: sample-api }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sample-api
+  namespace: sample
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: sample-api }
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - { port: 8080, protocol: TCP }

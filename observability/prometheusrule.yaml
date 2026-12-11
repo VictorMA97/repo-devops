@@ -1,0 +1,23 @@
+# Requiere kube-prometheus-stack (CRD PrometheusRule).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: sample-api
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: sample-api
+      rules:
+        - alert: SampleApiDown
+          expr: up{job=~".*sample-api.*"} == 0
+          for: 2m
+          labels: { severity: critical }
+          annotations:
+            summary: "sample-api no responde en {{ $labels.namespace }}"
+        - alert: SampleApiPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{container="sample-api"}[15m]) > 3
+          labels: { severity: warning }
+          annotations:
+            summary: "sample-api reinicia con frecuencia ({{ $labels.pod }})"

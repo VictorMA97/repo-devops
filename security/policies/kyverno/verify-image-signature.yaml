@@ -1,0 +1,26 @@
+# Verifica la firma keyless de Cosign hecha por el workflow reutilizable de este repo.
+# No se cubre con `kyverno test` (necesita acceso a GHCR y Sigstore); se prueba en el clúster.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-image-signature
+spec:
+  validationFailureAction: Audit
+  webhookTimeoutSeconds: 30
+  rules:
+    - name: verify-cosign-keyless
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+      verifyImages:
+        - imageReferences:
+            - "ghcr.io/victorma97/*"
+          mutateDigest: true
+          attestors:
+            - entries:
+                - keyless:
+                    issuer: https://token.actions.githubusercontent.com
+                    subject: "https://github.com/VictorMA97/devops-playbook/.github/workflows/reusable-docker.yml@refs/heads/main"
+                    rekor:
+                      url: https://rekor.sigstore.dev

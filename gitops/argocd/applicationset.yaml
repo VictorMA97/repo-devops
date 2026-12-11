@@ -1,0 +1,39 @@
+# Un Application por entorno generado a partir de una lista (patrón ApplicationSet).
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: sample-api
+  namespace: argocd
+spec:
+  goTemplate: true
+  generators:
+    - list:
+        elements:
+          - env: dev
+            autoSync: true
+          - env: prod
+            autoSync: false   # prod se sincroniza a mano tras revisar el diff
+  template:
+    metadata:
+      name: "sample-api-{{ .env }}"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/VictorMA97/devops-playbook.git
+        targetRevision: main
+        path: kubernetes/helm/charts/sample-api
+        helm:
+          valueFiles: ["values-{{ .env }}.yaml"]
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .env }}"
+      syncPolicy:
+        syncOptions: [CreateNamespace=true]
+  templatePatch: |
+    {{- if .autoSync }}
+    spec:
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+    {{- end }}

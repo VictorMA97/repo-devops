@@ -1,0 +1,22 @@
+# Jenkins local configurado entero como código (JCasC).
+# Se une a la red "kind" para alcanzar el API server del clúster.
+services:
+  jenkins:
+    build: .
+    container_name: jenkins
+    ports:
+      - "8081:8080"
+      - "50000:50000"   # agentes JNLP
+    environment:
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:-changeme}
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./secrets:/run/secrets/jenkins:ro   # kubeconfig de kind (ignorado por git)
+    networks: [kind]
+
+volumes:
+  jenkins_home:
+
+networks:
+  kind:
+    external: true   # creada por `make cluster`

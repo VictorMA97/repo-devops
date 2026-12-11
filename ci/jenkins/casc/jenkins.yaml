@@ -1,0 +1,62 @@
+jenkins:
+  systemMessage: "devops-playbook — Jenkins configurado con JCasC"
+  numExecutors: 0          # todo se ejecuta en agentes efímeros de Kubernetes
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: ${JENKINS_ADMIN_PASSWORD}
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  clouds:
+    - kubernetes:
+        name: kind
+        # TODO(fase 4): verificar URL y credencial contra el clúster kind
+        serverUrl: https://devops-playbook-control-plane:6443
+        skipTlsVerify: true
+        namespace: jenkins
+        jenkinsUrl: http://jenkins:8080
+        jenkinsTunnel: jenkins:50000
+        credentialsId: kind-kubeconfig
+        containerCapStr: "5"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - file:
+              scope: GLOBAL
+              id: kind-kubeconfig
+              fileName: kubeconfig
+              secretBytes: ${readFileBase64:/run/secrets/jenkins/kubeconfig}
+
+unclassified:
+  globalLibraries:
+    libraries:
+      - name: playbook-lib
+        defaultVersion: main
+        implicit: false
+        retriever:
+          modernSCM:
+            libraryPath: ci/jenkins/shared-library/
+            scm:
+              git:
+                remote: https://github.com/VictorMA97/devops-playbook.git
+
+jobs:
+  - script: >
+      multibranchPipelineJob('sample-api') {
+        branchSources {
+          git {
+            id('devops-playbook')
+            remote('https://github.com/VictorMA97/devops-playbook.git')
+          }
+        }
+        factory {
+          workflowBranchProjectFactory {
+            scriptPath('ci/jenkins/Jenkinsfile')
+          }
+        }
+      }

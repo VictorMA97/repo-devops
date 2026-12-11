@@ -1,0 +1,53 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/victorma97/sample-api
+  tag: ""            # por defecto .Chart.AppVersion; nunca "latest"
+  digest: ""         # si se define, tiene prioridad sobre el tag
+  pullPolicy: IfNotPresent
+
+env:
+  APP_ENV: default
+
+serviceAccount:
+  create: true
+  automountToken: false
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: nginx
+  host: sample-api.localtest.me
+
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { cpu: 250m, memory: 128Mi }
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile: { type: RuntimeDefault }
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: { drop: [ALL] }
+
+serviceMonitor:
+  enabled: false     # requiere el CRD de Prometheus Operator
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

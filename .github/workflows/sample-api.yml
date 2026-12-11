@@ -1,0 +1,35 @@
+# Ejemplo de workflow "llamador": compone los reutilizables para la sample-api.
+name: sample-api
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/sample-api/**", ".github/workflows/sample-api.yml", ".github/workflows/reusable-*.yml"]
+  pull_request:
+    paths: ["apps/sample-api/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sample-api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    uses: ./.github/workflows/reusable-test.yml
+    with:
+      working-directory: apps/sample-api
+      python-versions: '["3.11", "3.12"]'
+
+  image:
+    needs: test
+    uses: ./.github/workflows/reusable-docker.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    with:
+      image: sample-api
+      context: apps/sample-api
+      push: ${{ github.event_name == 'push' }}

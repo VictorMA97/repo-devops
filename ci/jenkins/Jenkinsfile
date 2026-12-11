@@ -1,19 +1,59 @@
+@Library('playbook-lib') _
+
 pipeline {
-  agent { kubernetes { yamlFile 'ci/jenkins/pod-templates/build-pod.yaml' } }
-  options { timeout(time: 20, unit: 'MINUTES'); buildDiscarder(logRotator(numToKeepStr: '10')) }
-  stages {
-    stage('Test') {
-      steps { container('python') { sh 'pip install -r apps/sample-api/requirements.txt && pytest --junitxml=reports/junit.xml' } }
-    }
-    stage('Helm lint') {
-      steps { container('helm') { sh 'helm lint kubernetes/helm/charts/sample-api' } }
-    }
-    stage('Deploy dev') {
-      when { branch 'main' }
-      steps { container('helm') {
-        sh 'helm upgrade --install sample-api kubernetes/helm/charts/sample-api -n dev --create-namespace -f kubernetes/helm/charts/sample-api/values-dev.yaml'
-      } }
+  agent {
+    kubernetes {
+      yamlFile 'ci/jenkins/pod-templates/build-pod.yaml'
+      defaultContainer 'python'
     }
   }
-  post { always { junit allowEmptyResults: true, testResults: 'reports/*.xml' } }
+
+  options {
+    timeout(time: 20, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '10'))
+    timestamps()
+    disableConcurrentBuilds()
+  }
+
+  environment {
+    APP_DIR = 'apps/sample-api'
+    CHART   = 'kubernetes/helm/charts/sample-api'
+    HOME    = "${env.WORKSPACE}"   // pip --user sin root
+  }
+
+  stages {
+    stage('Test') {
+      steps {
+        dir(env.APP_DIR) {
+          sh '''
+            pip install --user -q -r requirements-dev.txt
+            python -m ruff check .
+            python -m pytest -q --junitxml=reports/junit.xml
+          '''
+        }
+      }
+    }
+
+    stage('Helm lint') {
+      steps {
+        container('helm') {
+          sh 'helm lint "$CHART" && helm template sample-api "$CHART" > /dev/null'
+        }
+      }
+    }
+
+    stage('Deploy dev') {
+      when { branch 'main' }
+      steps {
+        deployHelm(release: 'sample-api', chart: env.CHART, namespace: 'dev',
+                   valuesFile: "${env.CHART}/values-dev.yaml", tag: env.GIT_COMMIT)
+      }
+    }
+  }
+
+  post {
+    always {
+      junit allowEmptyResults: true, testResults: 'apps/sample-api/reports/*.xml'
+    }
+  }
 }

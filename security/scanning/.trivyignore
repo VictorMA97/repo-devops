@@ -1,0 +1,3 @@
+# Cada excepción lleva justificación y fecha de caducidad (exp:AAAA-MM-DD).
+# Formato:
+# CVE-XXXX-YYYY exp:2027-01-31  # motivo: sin ruta de explotación en esta app; revisar al actualizar la base

@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+labels:
+  - pairs:
+      app.kubernetes.io/name: sample-api
+      app.kubernetes.io/part-of: devops-playbook
+    includeSelectors: true
+configMapGenerator:
+  - name: sample-api
+    literals:
+      - APP_ENV=base
+images:
+  - name: sample-api
+    newName: ghcr.io/victorma97/sample-api
+    newTag: 0.1.0

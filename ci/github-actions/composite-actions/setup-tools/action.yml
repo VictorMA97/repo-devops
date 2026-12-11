@@ -1,0 +1,26 @@
+name: setup-tools
+description: Instala helm, kubectl y kubeconform con versiones fijadas
+inputs:
+  helm-version:
+    default: v3.16.3
+  kubectl-version:
+    default: v1.31.4
+  kubeconform-version:
+    default: v0.6.7
+runs:
+  using: composite
+  steps:
+    - uses: azure/setup-helm@v4
+      with:
+        version: ${{ inputs.helm-version }}
+    - uses: azure/setup-kubectl@v4
+      with:
+        version: ${{ inputs.kubectl-version }}
+    - name: kubeconform
+      shell: bash
+      env:
+        VERSION: ${{ inputs.kubeconform-version }}
+      run: |
+        curl -sSL "https://github.com/yannh/kubeconform/releases/download/${VERSION}/kubeconform-linux-amd64.tar.gz" \
+          | sudo tar -xz -C /usr/local/bin kubeconform
+        kubeconform -v

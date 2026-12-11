@@ -1,0 +1,5 @@
+env:
+  APP_ENV: dev
+ingress:
+  enabled: true
+  host: sample-api.dev.localtest.me

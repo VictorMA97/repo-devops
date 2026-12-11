@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+reports/
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+kubeconfig*
+*.kubeconfig
+.env
+ci/jenkins/secrets/
+sbom*.json
