@@ -13,13 +13,13 @@ jobs:
   workflows:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: raven-actions/actionlint@v2
 
   dockerfiles:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: hadolint/hadolint-action@v3.1.0
         with:
           recursive: true
@@ -27,7 +27,7 @@ jobs:
   kubernetes:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./ci/github-actions/composite-actions/setup-tools
       - name: Manifiestos crudos
         run: kubeconform -strict -summary kubernetes/manifests/
@@ -47,14 +47,14 @@ jobs:
   policies:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: kyverno/action-install-cli@v0.2.0
       - run: kyverno test security/policies/kyverno/tests
 
   iac:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: hashicorp/setup-terraform@v3
       - run: terraform -chdir=iac/terraform/local fmt -check -recursive
       - run: terraform -chdir=iac/terraform/local init -backend=false -input=false
@@ -63,7 +63,7 @@ jobs:
   misconfig:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Trivy config (Kubernetes, Terraform, Dockerfiles)
         uses: aquasecurity/trivy-action@0.28.0
         with:
@@ -76,13 +76,13 @@ jobs:
   shell:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: find . -name '*.sh' -print0 | xargs -0 -r shellcheck
 
   secrets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: gitleaks/gitleaks-action@v2
